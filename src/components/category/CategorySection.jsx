@@ -14,11 +14,11 @@ function CategorySection({ products, selectedCategory, setSelectedCategory }) {
             return true
         })
     const categories = [
-		...uniqueCategories,
         {
             name: "All",
             iconUrl: allIconUrl
-        }
+        },
+		...uniqueCategories
 	]
 
     return (
@@ -29,7 +29,8 @@ function CategorySection({ products, selectedCategory, setSelectedCategory }) {
 
             <div className="category-cards-cont">
                 {categories.map(category => (
-                    <CategoryCard 
+                    <CategoryCard
+                        key={category.name.toLowerCase().trim()}
                         category={category}
                         isSelected={selectedCategory === category.name}
                         onSelect={setSelectedCategory}

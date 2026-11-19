@@ -45,6 +45,8 @@ function AppShell() {
 	const [isProductsLoading, setIsProductLoading] = useState(true)
 
 	async function fetchProducts() {
+		setIsProductLoading(true)
+
 		try {
 			const data = await getProducts()
 			setProducts(data)
@@ -95,7 +97,7 @@ function AppShell() {
 
 	return (
 		<main style={{ paddingBottom: shouldShowBottomNav ? "90px" : undefined }}>
-			<Header />
+			<Header onRefreshProducts={fetchProducts}/>
 
 			<Routes>
 				<Route element={<ProtectedRoute />}>

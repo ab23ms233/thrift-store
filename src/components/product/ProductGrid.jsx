@@ -11,6 +11,7 @@ function ProductGrid({ products, onProductSelect }) {
             <div className="product-grid">
                 {products.map(product => (
                     <ProductCard
+                        key={product.id}
                         product={product}
                         onClick={() => onProductSelect(product)}
                     />

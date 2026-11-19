@@ -26,13 +26,35 @@ function LogoutIcon() {
     )
 }
 
+function RefreshArrow() {
+    return (
+        <svg
+            className="refresh-arrow"
+            viewBox="0 0 24 24"
+            fill="none"
+            xmlns="http://www.w3.org/2000/svg"
+            aria-hidden="true"
+        >
+            <path
+                d="M20 11a8 8 0 0 0-14.9-4M4 4v5h5M4 13a8 8 0 0 0 14.9 4M20 20v-5h-5"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+            />
+        </svg>
+    )
+}
+
 function ProfileModal({ user, setIsProfileOpen, handleLogout }) {
     return (
         <div className="profile-popover">
             <div className="user-info">
-                <ProfileIcon />
                 <span className="user-name">
-                    {user?.user_metadata?.full_name ?? user?.email ?? "User"}
+                    Hello{" "}
+                    <strong>
+                        {user?.user_metadata?.full_name.split(" ")[0]}
+                    </strong>
                 </span>
             </div>
 
@@ -59,20 +81,22 @@ function ProfileModal({ user, setIsProfileOpen, handleLogout }) {
                         setIsProfileOpen(false)
                         handleLogout()
                     }}>
-                        <LogoutIcon />
+                    <LogoutIcon />
                     <p className="profile-menu-text" id="logout-text">Log Out</p>
                 </button>
             </div>
         </div>
     )
 }
-function Header() {
+
+function Header({ onRefreshProducts }) {
     const [isProfileOpen, setIsProfileOpen] = useState(false)
     const { user } = useAuth()
     const navigate = useNavigate()
     const isLoggedIn = Boolean(user)
 
     const profileMenuRef = useRef()
+    const [isRefreshing, setIsRefreshing] = useState(false)
 
     useEffect(() => {
         if (!isProfileOpen) return
@@ -89,6 +113,18 @@ function Header() {
             document.removeEventListener("pointerdown", handlePointerDown)
         }
     }, [isProfileOpen])
+
+    async function handleRefreshProducts() {
+        if (isRefreshing) return
+
+        setIsRefreshing(true)
+
+        try {
+            await onRefreshProducts()
+        } finally {
+            setIsRefreshing(false)
+        }
+    }
 
     function getInitials(user) {
         const name = user?.user_metadata?.full_name?.trim()
@@ -130,10 +166,21 @@ function Header() {
                 </p>
             </div>
 
+
             {
                 isLoggedIn
                     ? (
                         <div className="profile-menu" ref={profileMenuRef}>
+                            <button
+                                type="button"
+                                className="refresh-products-button"
+                                onClick={handleRefreshProducts}
+                                disabled={isRefreshing}
+                                aria-label="Refresh products"
+                            >
+                                <RefreshArrow />
+                            </button>
+
                             <button
                                 className={`profile-button${isLoggedIn ? "" : " is-logged-out"}`}
                                 onClick={() => setIsProfileOpen(open => !open)}
@@ -142,15 +189,25 @@ function Header() {
                             </button>
 
                             {
-                                isProfileOpen && 
-                                    <ProfileModal
-                                        user={user}
-                                        setIsProfileOpen={setIsProfileOpen}
-                                        handleLogout={handleLogout} />
+                                isProfileOpen &&
+                                <ProfileModal
+                                    user={user}
+                                    setIsProfileOpen={setIsProfileOpen}
+                                    handleLogout={handleLogout} />
                             }
                         </div>
                     ) : (
                         <div className="anon-action-menu">
+                            <button
+                                type="button"
+                                className="refresh-products-button"
+                                onClick={handleRefreshProducts}
+                                disabled={isRefreshing}
+                                aria-label="Refresh products"
+                            >
+                                <RefreshArrow />
+                            </button>
+                            
                             <button
                                 className="anon-user-button cta-button"
                                 id="header-login-button"
