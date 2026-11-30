@@ -46,6 +46,20 @@ function RefreshArrow() {
     )
 }
 
+function RefreshProductsButton({ handleRefreshProducts, isRefreshing }) {
+    return (
+        <button
+            type="button"
+            className="refresh-products-button"
+            onClick={handleRefreshProducts}
+            disabled={isRefreshing}
+            aria-label="Refresh products"
+        >
+            <RefreshArrow />
+        </button>
+    )
+}
+
 function ProfileModal({ user, setIsProfileOpen, handleLogout }) {
     return (
         <div className="profile-popover">
@@ -171,15 +185,9 @@ function Header({ onRefreshProducts }) {
                 isLoggedIn
                     ? (
                         <div className="profile-menu" ref={profileMenuRef}>
-                            <button
-                                type="button"
-                                className="refresh-products-button"
-                                onClick={handleRefreshProducts}
-                                disabled={isRefreshing}
-                                aria-label="Refresh products"
-                            >
-                                <RefreshArrow />
-                            </button>
+                            <RefreshProductsButton
+                                handleRefreshProducts={handleRefreshProducts}
+                                isRefreshing={isRefreshing} />
 
                             <button
                                 className={`profile-button${isLoggedIn ? "" : " is-logged-out"}`}
@@ -198,16 +206,10 @@ function Header({ onRefreshProducts }) {
                         </div>
                     ) : (
                         <div className="anon-action-menu">
-                            <button
-                                type="button"
-                                className="refresh-products-button"
-                                onClick={handleRefreshProducts}
-                                disabled={isRefreshing}
-                                aria-label="Refresh products"
-                            >
-                                <RefreshArrow />
-                            </button>
-                            
+                            <RefreshProductsButton
+                                handleRefreshProducts={handleRefreshProducts}
+                                isRefreshing={isRefreshing} />
+
                             <button
                                 className="anon-user-button cta-button"
                                 id="header-login-button"

@@ -202,7 +202,12 @@ function SignUpPage() {
             setSubmitted(true)
 
         } catch (error) {
-            console.error("Error signing up:", error)
+            console.error("Error signing up:", {
+                message: error.message,
+                code: error.code,
+                status: error.status,
+                details: error
+            })
             setIsSubmitting(false)
             setErrorMessage(error.message)
         } finally {
@@ -459,7 +464,7 @@ function SignUpPage() {
                                             message={"Account already exists."}
                                             description={"An account with this email already exists. Please login instead."} />
 
-                                )
+                                    )
                                 }
 
                                 <CTAButton
