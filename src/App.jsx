@@ -23,6 +23,7 @@ import ChangePasswordPage from "./pages/ChangePasswordPage.jsx";
 import { getProducts } from "./services/products.js";
 import ProtectedRoute from "./components/common/ProtectedRoute.jsx";
 import { handleAuthUrl } from "./hooks/useAuthDeepLink.js";
+import { usePushNotifications } from "./hooks/usePushNotifications.js";
 
 import { App as CapacitorApp } from "@capacitor/app";
 import Footer from "./components/common/Footer.jsx";
@@ -30,6 +31,7 @@ import Footer from "./components/common/Footer.jsx";
 function AppShell() {
 	const location = useLocation()
 	const navigate = useNavigate()
+	usePushNotifications(navigate)
 
 	const authPages = [
 		"/login",

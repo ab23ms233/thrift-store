@@ -5,6 +5,8 @@ import { supabase } from "../../lib/supabase"
 import "./Header.css"
 import logo from "../../assets/thrift-store-logo.svg"
 import { useEffect, useRef, useState } from "react"
+import NotificationBell from "./NotificationBell.jsx"
+import { removeRegisteredDeviceToken } from "../../services/deviceTokens.js"
 
 function MyListingsIcon() {
     return (
@@ -155,6 +157,13 @@ function Header({ onRefreshProducts }) {
     }
 
     async function handleLogout() {
+        try {
+            await removeRegisteredDeviceToken(user.id)
+        } catch {
+            // Continue logout even if token cleanup is temporarily unavailable.
+            console.error("Could not remove this device's notification registration.")
+        }
+
         const { error } = await supabase.auth.signOut()
 
         if (error) {
@@ -188,6 +197,8 @@ function Header({ onRefreshProducts }) {
                             <RefreshProductsButton
                                 handleRefreshProducts={handleRefreshProducts}
                                 isRefreshing={isRefreshing} />
+
+                            <NotificationBell />
 
                             <button
                                 className={`profile-button${isLoggedIn ? "" : " is-logged-out"}`}

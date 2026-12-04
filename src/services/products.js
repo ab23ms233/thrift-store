@@ -215,16 +215,24 @@ export async function editProduct(productId, fields, userId) {
         return updatedProduct
     } catch (error) {
         if (uploadedPaths.length) {
-            const { error: cleanupError } = await supabase.storage
-                .from("product-images")
-                .remove(uploadedPaths)
+            try {
+                const { error: cleanupError } = await supabase.storage
+                    .from("product-images")
+                    .remove(uploadedPaths)
 
-            if (cleanupError) {
+                if (cleanupError) {
+                    console.error("Could not clean up newly uploaded product images on failure of update row:", cleanupError)
+                }
+            } catch (cleanupError) {
                 console.error("Could not clean up newly uploaded product images on failure of update row:", cleanupError)
             }
 
-            throw error
         }
+
+        // Preserve the original product-editing error even when cleanup is
+        // unnecessary or cleanup itself fails. Callers must not treat a
+        // failed database update as a successful edit.
+        throw error
     }
 }
 
