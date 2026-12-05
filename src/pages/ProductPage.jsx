@@ -5,7 +5,7 @@ import "./ProductPage.css"
 import "../components/button/CTAButton.css"
 import Modal from "../components/common/Modal.jsx"
 import { useAuth } from "../context/AuthContext.jsx"
-import { deleteProduct, markProductAsSold, markProductAsUnsold } from "../services/products.js"
+import { deleteProduct, getProduct, markProductAsSold, markProductAsUnsold } from "../services/products.js"
 import PageHeader from "../components/common/PageHeader.jsx"
 import BackButton from "../components/button/BackButton.jsx"
 import { getProfile } from "../services/profile.js"
@@ -22,13 +22,75 @@ export function ProductRoute({
     const product = products.find(
         product => productId === String(product.id)
     )
+    const [lookup, setLookup] = useState({
+        productId: null,
+        status: "idle",
+        product: null
+    })
 
-    return product
-        ? <ProductPage
-            product={product}
+    useEffect(() => {
+        if (product || isProductsLoading) return undefined
+
+        let isCurrent = true
+        setLookup({
+            productId,
+            status: "loading",
+            product: null
+        })
+
+        getProduct(productId)
+            .then(fetchedProduct => {
+                if (isCurrent) {
+                    setLookup({
+                        productId,
+                        status: "loaded",
+                        product: fetchedProduct
+                    })
+                }
+            })
+            .catch(error => {
+                console.error("Error loading product:", productId, error)
+                if (isCurrent) {
+                    setLookup({
+                        productId,
+                        status: "error",
+                        product: null
+                    })
+                }
+            })
+
+        return () => {
+            isCurrent = false
+        }
+    }, [product, productId, isProductsLoading])
+
+    const resolvedProduct = product
+        ?? (lookup.productId === productId ? lookup.product : null)
+
+    if (resolvedProduct) {
+        return <ProductPage
+            product={resolvedProduct}
             onProductsChanged={onProductsChanged}
             isProductsLoading={isProductsLoading} />
-        : <p>Product not found.</p>
+    }
+
+    if (isProductsLoading || lookup.productId !== productId || lookup.status === "loading") {
+        return <Spinner />
+    }
+
+    if (lookup.status === "error") {
+        return (
+            <section className="section">
+                <FormError
+                    message="Could not load this product."
+                    description="Please try again later." />
+            </section>
+        )
+    }
+
+    return lookup.status === "loaded"
+        ? <p>Product not found.</p>
+        : <Spinner />
 }
 
 function RightArrowIcon() {
@@ -201,18 +263,15 @@ function SuccessMessage({ isProductSold }) {
 }
 
 function EnquiryMessage(product, userProfile) {
-    return `Hi ${userProfile?.full_name ?? "there"},
-    
-    I am interested in your listing "${product.title}".
-    
-    Price: ₹${product.price}
-    Status: ${product.status}
-    
-    Is this item still available?
-    
-    Listing: ${window.location.origin}/products/${product.id}
-    
-    Thanks!`
+    return [
+        `Hi ${userProfile?.full_name ?? "there"},`,
+        `I am interested in your listing "${product.title}".`,
+        `Price: ₹${product.price}`,
+        `Status: ${product.status}`,
+        "Is this item still available?",
+        `Listing: https://thrift-store-iiserk.vercel.app/products/${product.id}`,
+        "Thanks!"
+    ].join("\n\n")
 }
 
 function Email(product, userProfile) {

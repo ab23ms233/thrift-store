@@ -12,18 +12,8 @@ async function compressImage(file) {
     })
 }
 
-export async function getProducts() {
-    const { data, error } = await supabase
-        .from("products")
-        .select("*, category:categories(name, icon_path)")
-        .order("created_at", { ascending: false })
-
-    if (error) {
-        console.error("Error fetching products:", error)
-        return []
-    }
-
-    return data.map(product => ({
+function addCategoryIconUrl(product) {
+    return {
         ...product,
         category: product.category
             ? {
@@ -35,7 +25,33 @@ export async function getProducts() {
                     : null
             }
             : null
-    }))
+    }
+}
+
+export async function getProducts() {
+    const { data, error } = await supabase
+        .from("products")
+        .select("*, category:categories(name, icon_path)")
+        .order("created_at", { ascending: false })
+
+    if (error) {
+        console.error("Error fetching products:", error)
+        return []
+    }
+
+    return data.map(addCategoryIconUrl)
+}
+
+export async function getProduct(productId) {
+    const { data, error } = await supabase
+        .from("products")
+        .select("*, category:categories(name, icon_path)")
+        .eq("id", productId)
+        .maybeSingle()
+
+    if (error) throw error
+
+    return data ? addCategoryIconUrl(data) : null
 }
 
 export async function addProduct(product, userId) {

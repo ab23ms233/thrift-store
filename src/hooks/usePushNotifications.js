@@ -8,12 +8,50 @@ export function usePushNotifications(navigate) {
     const { user, loading } = useAuth()
 
     useEffect(() => {
+        if (!Capacitor.isNativePlatform()) return undefined
+
+        let active = true
+        let listener
+
+        async function setupActionListener() {
+            try {
+                const registeredListener = await PushNotifications.addListener(
+                    "pushNotificationActionPerformed",
+                    ({ notification }) => {
+                        if (!active) return
+                        const productId = notification?.data?.product_id
+                        if (typeof productId === "string" && productId) {
+                            navigate(`/products/${encodeURIComponent(productId)}`)
+                        }
+                    }
+                )
+
+                if (!active) {
+                    await registeredListener.remove()
+                    return
+                }
+
+                listener = registeredListener
+            } catch {
+                if (active) console.error("Push notification actions could not be initialized.")
+            }
+        }
+
+        void setupActionListener()
+
+        return () => {
+            active = false
+            void listener?.remove()
+        }
+    }, [navigate])
+
+    useEffect(() => {
         if (loading || !user?.id || !Capacitor.isNativePlatform()) return undefined
 
         let active = true
         const listeners = []
 
-        async function setup() {
+        async function setupRegistration() {
             try {
                 let permission = await PushNotifications.checkPermissions()
                 if (permission.receive === "prompt") {
@@ -42,24 +80,18 @@ export function usePushNotifications(navigate) {
                     // Do not create a second local notification here.
                 }))
 
-                listeners.push(await PushNotifications.addListener("pushNotificationActionPerformed", ({ notification }) => {
-                    if (!active) return
-                    const productId = notification?.data?.product_id
-                    if (productId) navigate(`/products/${productId}`)
-                }))
-
                 await PushNotifications.register()
             } catch {
                 if (active) console.error("Push notifications could not be initialized.")
             }
         }
 
-        void setup()
+        void setupRegistration()
 
         return () => {
             active = false
             listeners.forEach(listener => void listener.remove())
         }
-    }, [loading, navigate, user?.id])
+    }, [loading, user?.id])
 }
 
