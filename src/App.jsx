@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { BrowserRouter, Route, Routes, useLocation, useNavigate } from "react-router-dom";
+import { Analytics } from "@vercel/analytics/react";
 
 import "./App.css"
 import { ProductRoute } from "./pages/ProductPage.jsx";
@@ -198,6 +199,7 @@ function App() {
 	return (
 		<BrowserRouter>
 			<AppShell />
+			<Analytics />
 		</BrowserRouter >
 	)
 }
