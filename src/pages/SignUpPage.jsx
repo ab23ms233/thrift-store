@@ -5,7 +5,7 @@ import { supabase } from "../lib/supabase";
 import "../components/common/Form.css"
 import "../components/common/PasswordInput.css"
 
-import { INSTITUTE_EMAIL_DOMAIN, RESEND_TIMER } from "../constants.js"
+import { INSTITUTE_EMAIL_DOMAINS, RESEND_TIMER } from "../constants.js"
 import CTAButton from "../components/button/CTAButton";
 
 import PageHeader from "../components/common/PageHeader.jsx";
@@ -127,10 +127,13 @@ function SignUpPage() {
         setEmail(value.trim().toLowerCase())
         let error = ""
 
+        const domain = value.trim().toLowerCase().split("@").pop()
+        const isInstituteEmail = INSTITUTE_EMAIL_DOMAINS.includes(domain);
+
         if (!value) {
             error = "Please enter an email address."
-        } else if (!value.endsWith(INSTITUTE_EMAIL_DOMAIN)) {
-            error = "Please use your IISERK email address."
+        } else if (!isInstituteEmail) {
+            error = "Please use your institute email address."
         }
 
         setEmailError(error)

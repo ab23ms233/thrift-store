@@ -1,6 +1,7 @@
 import { Link, useNavigate } from "react-router-dom"
 import { useAuth } from "../../context/AuthContext"
 import { supabase } from "../../lib/supabase"
+import { getProfile } from "../../services/profile.js"
 
 import "./Header.css"
 import logo from "../../assets/thrift-store-logo.svg"
@@ -62,14 +63,16 @@ function RefreshProductsButton({ handleRefreshProducts, isRefreshing }) {
     )
 }
 
-function ProfileModal({ user, setIsProfileOpen, handleLogout }) {
+function ProfileModal({ profileName, user, setIsProfileOpen, handleLogout }) {
+    const displayName = profileName.split(" ")[0] || user?.user_metadata?.full_name.split(" ")[0] || ""
+    
     return (
         <div className="profile-popover">
             <div className="user-info">
                 <span className="user-name">
                     Hello{" "}
                     <strong>
-                        {user?.user_metadata?.full_name.split(" ")[0]}
+                        {displayName}
                     </strong>
                 </span>
             </div>
@@ -113,6 +116,7 @@ function Header({ onRefreshProducts }) {
 
     const profileMenuRef = useRef()
     const [isRefreshing, setIsRefreshing] = useState(false)
+    const [profileName, setProfileName] = useState("")
 
     useEffect(() => {
         if (!isProfileOpen) return
@@ -130,6 +134,28 @@ function Header({ onRefreshProducts }) {
         }
     }, [isProfileOpen])
 
+    useEffect(() => {
+        let isCurrent = true
+
+        async function loadProfileName() {
+            if (!user?.id) {
+                setProfileName("")
+                return
+            }
+
+            try {
+                const profile = await getProfile(user.id)
+                if (isCurrent) setProfileName(profile.full_name)
+            } catch (error) {
+                console.error("Could not load profile name:", error)
+                if (isCurrent) setProfileName("")
+            }
+        }
+
+        loadProfileName()
+        return () => { isCurrent = false }
+    }, [user?.id])
+
     async function handleRefreshProducts() {
         if (isRefreshing) return
 
@@ -142,8 +168,8 @@ function Header({ onRefreshProducts }) {
         }
     }
 
-    function getInitials(user) {
-        const name = user?.user_metadata?.full_name?.trim()
+    function getInitials() {
+        const name = profileName || user?.user_metadata?.full_name?.trim()
 
         if (name) {
             return name
@@ -185,7 +211,7 @@ function Header({ onRefreshProducts }) {
                 </Link>
 
                 <p className="brand-label">
-                    IISER Kolkata · Your campus marketplace
+                    Your campus marketplace
                 </p>
             </div>
 
@@ -204,12 +230,13 @@ function Header({ onRefreshProducts }) {
                                 className={`profile-button${isLoggedIn ? "" : " is-logged-out"}`}
                                 onClick={() => setIsProfileOpen(open => !open)}
                             >
-                                {getInitials(user)}
+                                {getInitials()}
                             </button>
 
                             {
                                 isProfileOpen &&
                                 <ProfileModal
+                                    profileName={profileName}
                                     user={user}
                                     setIsProfileOpen={setIsProfileOpen}
                                     handleLogout={handleLogout} />

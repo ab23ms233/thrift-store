@@ -7,7 +7,7 @@ import "../components/common/Form.css"
 import { FormError, FormSuccess } from "../components/common/FormStatus.jsx"
 import Modal from "../components/common/Modal.jsx"
 import PageHeader from "../components/common/PageHeader.jsx"
-import { INSTITUTE_EMAIL_DOMAIN } from "../constants.js"
+// import { INSTITUTE_EMAIL_DOMAINS } from "../constants.js"
 import { useAuth } from "../context/AuthContext.jsx"
 import { deleteAccount, editProfile, getProfile } from "../services/profile.js"
 
@@ -98,19 +98,22 @@ function ProfilePage() {
         return error
     }
 
-    function validateEmail(value) {
-        const normalizedEmail = value.trim().toLowerCase()
-        let error = ""
+    // function validateEmail(value) {
+    //     const normalizedEmail = value.trim().toLowerCase()
+    //     let error = ""
 
-        if (!normalizedEmail) {
-            error = "Please enter an email address."
-        } else if (!normalizedEmail.endsWith(INSTITUTE_EMAIL_DOMAIN)) {
-            error = `Email must end with ${INSTITUTE_EMAIL_DOMAIN}.`
-        }
+    //     const domain = value.trim().toLowerCase().split("@").pop();
+    //     const isInstituteEmail = INSTITUTE_EMAIL_DOMAINS.includes(domain);
 
-        setEmailError(error)
-        return error
-    }
+    //     if (!normalizedEmail) {
+    //         error = "Please enter an email address."
+    //     } else if (!isInstituteEmail) {
+    //         error = "Please use your institute email address."
+    //     }
+
+    //     setEmailError(error)
+    //     return error
+    // }
 
     function validatePhone(value) {
         const phone = value.trim().replace(/[()\s.-]/g, "")
@@ -134,7 +137,7 @@ function ProfilePage() {
 
         const hasErrors = [
             validateName(name),
-            validateEmail(email),
+            // validateEmail(email),
             validatePhone(phone)
         ].some(Boolean)
 
@@ -250,7 +253,7 @@ function ProfilePage() {
                 </div>
 
                 <div className="form-field">
-                    <label htmlFor="profile-email">Email*</label>
+                    <label htmlFor="profile-email">Email (not editable)</label>
                     <input
                         id="profile-email"
                         placeholder="Enter your email..."
@@ -258,20 +261,20 @@ function ProfilePage() {
                         type="email"
                         autoComplete="email"
                         value={email}
-                        disabled={fieldsDisabled}
-                        onChange={event => {
-                            updateField(setEmail, event.target.value)
-                            if (emailError) validateEmail(event.target.value)
-                        }}
-                        onBlur={event => validateEmail(event.target.value)}
-                        aria-invalid={Boolean(emailError)}
-                        aria-describedby={emailError ? "profile-email-error" : undefined}
+                        disabled
+                        // onChange={event => {
+                        //     updateField(setEmail, event.target.value)
+                        //     if (emailError) validateEmail(event.target.value)
+                        // }}
+                        // onBlur={event => validateEmail(event.target.value)}
+                        // aria-invalid={Boolean(emailError)}
+                        // aria-describedby={emailError ? "profile-email-error" : undefined}
                     />
-                    {emailError && (
+                    {/* {emailError && (
                         <span className="field-error" id="profile-email-error">
                             {emailError}
                         </span>
-                    )}
+                    )} */}
                 </div>
 
                 <div className="form-field">
