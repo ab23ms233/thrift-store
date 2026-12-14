@@ -44,7 +44,7 @@ function ProfilePage() {
     const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false)
     const [isDeleting, setIsDeleting] = useState(false)
     const [nameError, setNameError] = useState("")
-    const [emailError, setEmailError] = useState("")
+    // const [emailError, setEmailError] = useState("")
     const [phoneError, setPhoneError] = useState("")
     const [errorMessage, setErrorMessage] = useState("")
     const [successMessage, setSuccessMessage] = useState("")
@@ -257,7 +257,7 @@ function ProfilePage() {
                     <input
                         id="profile-email"
                         placeholder="Enter your email..."
-                        className={`input-box${emailError ? " input-box--error" : ""}`}
+                        className={"input-box"}
                         type="email"
                         autoComplete="email"
                         value={email}
