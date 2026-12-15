@@ -167,7 +167,8 @@ function ProductForm({
     onSubmit,
     submitLabel,
     errorMessage,
-    successMessage
+    successMessage,
+    successActions
 }) {
     const [title, setTitle] = useState(initialProduct?.title ?? "");
     const [description, setDescription] = useState(initialProduct?.description ?? "");
@@ -567,9 +568,12 @@ function ProductForm({
 
             {
                 formSuccess && (
-                    <FormSuccess
-                        message={successMessage}
-                        description={"Your product is live on campus!"} />
+                    <>
+                        <FormSuccess
+                            message={successMessage}
+                            description={"Your product is live on campus!"} />
+                        {successActions}
+                    </>
                 )
             }
 
