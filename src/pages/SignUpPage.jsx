@@ -22,6 +22,7 @@ function SignUpPage() {
     const { user } = useAuth()
 
     const [name, setName] = useState("")
+    const [contactNumber, setContactNumber] = useState("")
     const [email, setEmail] = useState("")
     const [password, setPassword] = useState("")
     const [confirmPassword, setConfirmPassword] = useState("")
@@ -32,6 +33,7 @@ function SignUpPage() {
     const [submitted, setSubmitted] = useState(false);
 
     const [nameError, setNameError] = useState("")
+    const [contactNumberError, setContactNumberError] = useState("")
     const [emailError, setEmailError] = useState("")
     const [passwordError, setPasswordError] = useState("")
     const [confirmPasswordError, setConfirmPasswordError] = useState("")
@@ -123,6 +125,20 @@ function SignUpPage() {
         return error
     }
 
+    function validateContactNumber(value) {
+        const phone = value.trim().replace(/[()\s.-]/g, "")
+        const isIndianLocalNumber = /^\d{10}$/.test(phone)
+        const isInternationalNumber = /^\+[1-9]\d{7,14}$/.test(phone)
+
+        const error =
+            phone && !isIndianLocalNumber && !isInternationalNumber
+                ? "Enter a 10-digit number or an international number starting with + and its country code."
+                : ""
+
+        setContactNumberError(error)
+        return error
+    }
+
     function validateEmail(value) {
         setEmail(value.trim().toLowerCase())
         let error = ""
@@ -156,14 +172,15 @@ function SignUpPage() {
         event.preventDefault()
         setErrorMessage("");
         setNameError("");
+        setContactNumberError("");
         setEmailError("");
         setPasswordError("");
-        setIsSubmitting(true);
         setSubmitted(false);
         setConfirmPasswordError("");
 
         const hasError = [
             validateName(name),
+            validateContactNumber(contactNumber),
             validateEmail(email),
             validatePassword(password),
             validateConfirmPassword(confirmPassword)
@@ -173,13 +190,16 @@ function SignUpPage() {
             return
         }
 
+        setIsSubmitting(true);
+
         try {
             const { data, error } = await supabase.auth.signUp({
                 email,
                 password,
                 options: {
                     data: {
-                        full_name: name
+                        full_name: name,
+                        phone_number: contactNumber.trim()
                     },
                     emailRedirectTo: getAuthRedirectUrl("verification")
                 }
@@ -261,7 +281,7 @@ function SignUpPage() {
             <form className="form signup-form" onSubmit={handleSignUp}>
                 <div className="form-field">
                     <label htmlFor="signup-name-input">
-                        Full Name
+                        Full Name*
                     </label>
 
                     <input
@@ -288,7 +308,7 @@ function SignUpPage() {
 
                 <div className="form-field">
                     <label htmlFor="signup-email-input">
-                        Institute Email
+                        Institute Email*
                     </label>
 
                     <input
@@ -314,8 +334,36 @@ function SignUpPage() {
                 </div>
 
                 <div className="form-field">
+                    <label htmlFor="signup-contact-number-input">
+                        Contact Number (optional)
+                    </label>
+
+                    <input
+                        className={`input-box${contactNumberError ? " input-box--error" : ""}`}
+                        id="signup-contact-number-input"
+                        type="tel"
+                        placeholder="Enter your contact number..."
+                        disabled={isSubmitting || submitted}
+                        value={contactNumber}
+                        onChange={(event) => {
+                            setContactNumber(event.target.value)
+                            if (contactNumberError) validateContactNumber(event.target.value)
+                        }}
+                        onBlur={event => validateContactNumber(event.target.value)}
+                        autoComplete="tel"
+                        aria-invalid={Boolean(contactNumberError)}
+                        aria-describedby={contactNumberError ? "signup-contact-number-error" : undefined}
+                    />
+                    {contactNumberError && (
+                        <span className="field-error" id="signup-contact-number-error">
+                            {contactNumberError}
+                        </span>
+                    )}
+                </div>
+
+                <div className="form-field">
                     <label htmlFor="signup-password-input">
-                        Set Password
+                        Set Password*
                     </label>
 
                     <div className="input-wrapper password-input">
@@ -355,7 +403,7 @@ function SignUpPage() {
 
                 <div className="form-field">
                     <label htmlFor="signup-confirm-password-input">
-                        Confirm Password
+                        Confirm Password*
                     </label>
 
                     <div className="input-wrapper password-input">
