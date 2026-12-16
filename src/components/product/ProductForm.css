@@ -23,6 +23,43 @@ textarea.input-box {
     text-decoration: none;
 }
 
+.product-suggestion {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: var(--space-sm);
+    color: var(--color-muted);
+    font-size: 0.9rem;
+}
+
+.product-suggestion--success {
+    color: var(--color-primary);
+}
+
+.product-suggestion--error {
+    color: var(--color-error);
+}
+
+.product-suggestion__spinner {
+    box-sizing: border-box;
+    display: inline-block;
+    width: 18px;
+    height: 18px;
+    border: 2px solid var(--color-border);
+    border-top-color: var(--color-primary);
+    border-radius: 50%;
+    animation: product-suggestion-spin 0.8s linear infinite;
+}
+
+@keyframes product-suggestion-spin {
+    to { transform: rotate(360deg); }
+}
+
+.product-suggestion__retry {
+    min-height: 38px;
+    padding: 0 var(--space-sm);
+}
+
 .drop-down {
     appearance: none;
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 24 24' fill='none' stroke='%23737b75' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
