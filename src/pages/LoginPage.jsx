@@ -11,7 +11,7 @@ import CTAButton from "../components/button/CTAButton.jsx"
 import PageHeader from "../components/common/PageHeader.jsx"
 import { FormError, FormSuccess } from "../components/common/FormStatus.jsx"
 
-import { formTimeout, INSTITUTE_EMAIL_DOMAINS } from "../constants.js"
+import { formTimeout } from "../constants.js"
 import BackButton from "../components/button/BackButton.jsx"
 import ShowPasswordButton from "../components/button/ShowPasswordButton.jsx"
 
@@ -48,14 +48,13 @@ function LoginPage() {
         setEmail(email.trim().toLowerCase())
         let error = ""
 
-        const domain = email.trim().toLowerCase().split("@").pop();
-        const isInstituteEmail = INSTITUTE_EMAIL_DOMAINS.includes(domain);
+        // const domain = email.trim().toLowerCase().split("@").pop();
+        // const isInstituteEmail = INSTITUTE_EMAIL_DOMAINS.includes(domain);
 
         if (!email) {
             error = "Please enter an email address."
-        } else if (!isInstituteEmail) {
-            error = "Please login with your institute email."
         }
+
         setEmailError(error)
         return error
     }
@@ -131,9 +130,9 @@ function LoginPage() {
                         value={email}
                         onChange={(event) => {
                             setEmail(event.target.value.trim().toLowerCase())
-                            if (emailError) validateEmail(event.target.value)
+                            if (emailError) validateEmail(email)
                         }}
-                        onBlur={event => validateEmail(event.target.value)}
+                        onBlur={event => validateEmail(email)}
                         placeholder="Enter email..."
                         name="email"
                         autoComplete="email"

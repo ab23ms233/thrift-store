@@ -4,12 +4,14 @@ import { useLocation, useNavigate } from "react-router-dom"
 import BackButton from "../components/button/BackButton.jsx"
 import CTAButton from "../components/button/CTAButton.jsx"
 import "../components/common/Form.css"
+
 import { FormError, FormSuccess } from "../components/common/FormStatus.jsx"
 import Modal from "../components/common/Modal.jsx"
 import PageHeader from "../components/common/PageHeader.jsx"
-// import { INSTITUTE_EMAIL_DOMAINS } from "../constants.js"
 import { useAuth } from "../context/AuthContext.jsx"
 import { deleteAccount, editProfile, getProfile } from "../services/profile.js"
+import { getInstitutes } from "../services/institutes.js"
+import { INSTITUTE_EMAIL_DOMAINS, MAX_INSTITUTE_ID_SIZE } from "../constants.js"
 
 import "./ProfilePage.css"
 import { supabase } from "../lib/supabase.js"
@@ -23,6 +25,17 @@ function normalizeProfileValues(values) {
     }
 }
 
+function validateInstituteId(file) {
+    if (!file) return ""
+    if (!["image/jpeg", "image/png"].includes(file.type)) {
+        return "Choose a JPG or PNG image of your institute ID."
+    }
+    if (file.size > MAX_INSTITUTE_ID_SIZE * 1024 * 1024) {
+        return `Institute ID image must be ${MAX_INSTITUTE_ID_SIZE} MB or smaller.`
+    }
+    return ""
+}
+
 function ProfilePage() {
     const navigate = useNavigate()
     const location = useLocation()
@@ -33,6 +46,12 @@ function ProfilePage() {
     const [name, setName] = useState("")
     const [email, setEmail] = useState("")
     const [phone, setPhone] = useState("")
+    const [selectedInstituteId, setSelectedInstituteId] = useState("")
+    const [institutes, setInstitutes] = useState([])
+    const [instituteIdFile, setInstituteIdFile] = useState(null)
+    const [instituteSectionError, setInstituteSectionError] = useState("")
+    const [instituteFileError, setInstituteFileError] = useState("")
+    const [institutesError, setInstitutesError] = useState("")
     const [initialValues, setInitialValues] = useState({
         name: "",
         email: "",
@@ -70,10 +89,22 @@ function ProfilePage() {
                 }
 
                 setProfile(data)
+                const instituteId = data.institute_id ?? user.user_metadata?.institute_id ?? ""
+                setSelectedInstituteId(instituteId)
                 setName(values.name)
                 setEmail(values.email)
                 setPhone(values.phone)
                 setInitialValues(values)
+
+                const emailDomain = user.email?.trim().toLowerCase().split("@").pop()
+                if (emailDomain && !INSTITUTE_EMAIL_DOMAINS.includes(emailDomain)) {
+                    const instituteData = await getInstitutes()
+                    if (!isCurrent) return
+                    setInstitutes(instituteData)
+                    if (!instituteData.length) {
+                        setInstitutesError("Institutes could not be loaded. Please try again later.")
+                    }
+                }
             } catch (error) {
                 console.error("Could not load profile:", error)
                 if (isCurrent) {
@@ -134,12 +165,32 @@ function ProfilePage() {
         event.preventDefault()
         setErrorMessage("")
         setSuccessMessage("")
+        setInstituteSectionError("")
+        setInstituteFileError("")
 
         const hasErrors = [
             validateName(name),
             // validateEmail(email),
             validatePhone(phone)
         ].some(Boolean)
+
+        const canSubmitInstituteId =
+            needsInstituteId &&
+            profile?.institute_verification_status !== "verified" &&
+            !profile?.institute_id_path
+
+        if (canSubmitInstituteId && instituteIdFile && !selectedInstituteId) {
+            setInstituteSectionError("Your institute could not be determined. Please contact support.")
+            return
+        }
+
+        if (canSubmitInstituteId && instituteIdFile) {
+            const instituteIdError = validateInstituteId(instituteIdFile)
+            if (instituteIdError) {
+                setInstituteFileError(instituteIdError)
+                return
+            }
+        }
 
         if (hasErrors || !user?.id || !profile) return
 
@@ -150,10 +201,44 @@ function ProfilePage() {
                 ? "phone"
                 : "phone_number"
 
+            let instituteIdPath = profile.institute_id_path ?? null
+            let instituteUploadCompleted = false
+
+            if (canSubmitInstituteId && instituteIdFile) {
+                const { data: sessionData, error: sessionError } = await supabase.auth.getSession()
+                if (sessionError) throw sessionError
+                if (sessionData.session?.user?.id !== user.id) {
+                    throw new Error("Please sign in again before uploading your institute ID.")
+                }
+
+                instituteIdPath = `${user.id}/${instituteIdFile.name}`
+                const bucket = supabase.storage.from("institute-verification-documents")
+                const { error: uploadError } = await bucket.upload(instituteIdPath, instituteIdFile)
+
+                if (uploadError) {
+                    const { data: existingFiles, error: listError } = await bucket.list(user.id, {
+                        search: instituteIdFile.name
+                    })
+                    const objectAlreadyUploaded = existingFiles?.some(
+                        existingFile => existingFile.name === instituteIdFile.name
+                    )
+                    if (listError || !objectAlreadyUploaded) throw uploadError
+                }
+
+                instituteUploadCompleted = true
+            }
+
             const updatedProfile = await editProfile(user.id, {
                 full_name: name.trim(),
                 email: email.trim().toLowerCase(),
-                [phoneField]: phone.trim()
+                [phoneField]: phone.trim(),
+                ...(needsInstituteId ? { institute_id: selectedInstituteId || null } : {}),
+                ...(instituteUploadCompleted
+                    ? {
+                        institute_id_path: instituteIdPath,
+                        institute_verification_status: "pending"
+                    }
+                    : {})
             })
 
             const savedValues = {
@@ -164,11 +249,22 @@ function ProfilePage() {
 
             setProfile(updatedProfile)
             setInitialValues(savedValues)
+            if (instituteUploadCompleted) setInstituteIdFile(null)
             setIsSaved(true)
-            setSuccessMessage("Your profile has been updated.")
+            setSuccessMessage(
+                instituteUploadCompleted
+                    ? "Your profile and institute ID have been updated. Verification Pending."
+                    : "Your profile has been updated."
+            )
         } catch (error) {
             console.error("Could not update profile:", error)
-            setErrorMessage("Could not update your profile. Please try again.")
+            if (error.message === "Please sign in again before uploading your institute ID.") {
+                setInstituteSectionError(error.message)
+            } else if (instituteIdFile && needsInstituteId) {
+                setInstituteSectionError("The institute ID could not be saved. Please retry using Edit profile.")
+            } else {
+                setErrorMessage("Could not update your profile. Please try again.")
+            }
         } finally {
             setIsSubmitting(false)
         }
@@ -182,9 +278,9 @@ function ProfilePage() {
         try {
             await deleteAccount()
             const { error } = await supabase.auth.signOut({ scope: "local" })
-            
+
             if (error) throw error
-            
+
             setIsDeleteModalOpen(false)
             navigate("/", { replace: true })
         } catch (error) {
@@ -202,6 +298,11 @@ function ProfilePage() {
         setSuccessMessage("")
     }
 
+    const emailDomain = user?.email?.trim().toLowerCase().split("@").pop()
+    const needsInstituteId = Boolean(
+        emailDomain && !INSTITUTE_EMAIL_DOMAINS.includes(emailDomain)
+    )
+
     const fieldsDisabled = isLoading || !profile
     const currentValues = normalizeProfileValues({ name, email, phone })
     const normalizedInitialValues = normalizeProfileValues(initialValues)
@@ -211,7 +312,7 @@ function ProfilePage() {
         currentValues.phone !== normalizedInitialValues.phone
 
     if (isLoading) return <Spinner />
-    
+
     return (
         <section className="section profile-page">
             <PageHeader
@@ -262,13 +363,13 @@ function ProfilePage() {
                         autoComplete="email"
                         value={email}
                         disabled
-                        // onChange={event => {
-                        //     updateField(setEmail, event.target.value)
-                        //     if (emailError) validateEmail(event.target.value)
-                        // }}
-                        // onBlur={event => validateEmail(event.target.value)}
-                        // aria-invalid={Boolean(emailError)}
-                        // aria-describedby={emailError ? "profile-email-error" : undefined}
+                    // onChange={event => {
+                    //     updateField(setEmail, event.target.value)
+                    //     if (emailError) validateEmail(event.target.value)
+                    // }}
+                    // onBlur={event => validateEmail(event.target.value)}
+                    // aria-invalid={Boolean(emailError)}
+                    // aria-describedby={emailError ? "profile-email-error" : undefined}
                     />
                     {/* {emailError && (
                         <span className="field-error" id="profile-email-error">
@@ -301,6 +402,104 @@ function ProfilePage() {
                     )}
                 </div>
 
+                {needsInstituteId && profile?.institute_verification_status === "pending" && (
+                    <FormSuccess
+                        message="Verification Pending"
+                        description="Your institute ID is awaiting manual review."
+                    />
+                )}
+
+                {needsInstituteId &&
+                    profile?.institute_verification_status !== "verified" &&
+                    profile?.institute_verification_status !== "pending" &&
+                    !profile?.institute_id_path && (
+                        <div className="profile-institute-verification">
+                            <div className="institute-verification-header">
+                                <h3>Institute ID verification</h3>
+                                <p>
+                                    Upload an image of your institute ID. Your account remains usable while it awaits manual review.
+                                </p>
+                            </div>
+
+                            <div className="form-field">
+                                <label htmlFor="profile-institute-name">Name of the institute*</label>
+                                <select
+                                    id="profile-institute-name"
+                                    className="input-box drop-down"
+                                    value={selectedInstituteId}
+                                    onChange={event => {
+                                        setSelectedInstituteId(event.target.value)
+                                        setIsSaved(false)
+                                        setSuccessMessage("")
+                                    }}
+                                    disabled={isSubmitting || institutes.length === 0}
+                                    required
+                                >
+                                    <option value="">Select your institute</option>
+                                    {institutes.map(institute => (
+                                        <option key={institute.id} value={institute.id}>
+                                            {institute.name}
+                                        </option>
+                                    ))}
+                                </select>
+                                {institutesError && <span className="field-error">{institutesError}</span>}
+                            </div>
+
+                            <div className="form-field">
+                                <label htmlFor="profile-institute-id-file">Institute ID image*</label>
+                                <input
+                                    id="profile-institute-id-file"
+                                    className="profile-institute-file-input"
+                                    type="file"
+                                    accept="image/jpeg,image/png,.jpg,.jpeg,.png"
+                                    disabled={isSubmitting}
+                                    onChange={event => {
+                                        const file = event.target.files?.[0] || null
+                                        const validationError = validateInstituteId(file)
+                                        if (validationError) {
+                                            setInstituteIdFile(null)
+                                            setInstituteFileError(validationError)
+                                            event.target.value = ""
+                                            return
+                                        }
+                                        setInstituteIdFile(file)
+                                        setInstituteFileError("")
+                                        setIsSaved(false)
+                                        setSuccessMessage("")
+                                    }}
+                                    aria-invalid={Boolean(instituteFileError)}
+                                    aria-describedby={instituteFileError ? "profile-institute-file-error" : undefined}
+                                    required
+                                />
+                                <label
+                                    className="profile-institute-file-picker"
+                                    htmlFor="profile-institute-id-file"
+                                >
+                                    <span className="profile-institute-file-icon" aria-hidden="true">↑</span>
+                                    <span className="profile-institute-file-copy">
+                                        <strong>Upload ID image</strong>
+                                        <small>JPG or PNG · Up to {MAX_INSTITUTE_ID_SIZE} MB</small>
+                                    </span>
+                                </label>
+                                {instituteIdFile && (
+                                    <span className="profile-institute-file-name">
+                                        {instituteIdFile.name}
+                                    </span>
+                                )}
+                                {instituteFileError && (
+                                    <span className="field-error" id="profile-institute-file-error">{instituteFileError}</span>
+                                )}
+                            </div>
+
+                            {instituteSectionError && (
+                                <FormError
+                                    message="Institute ID upload needs attention."
+                                    description={instituteSectionError}
+                                />
+                            )}
+                        </div>
+                    )}
+
                 {successMessage && (
                     <FormSuccess
                         message="Profile updated"
@@ -311,7 +510,7 @@ function ProfilePage() {
                 <CTAButton
                     text="Edit profile"
                     type="submit"
-                    isDisabled={fieldsDisabled || isSubmitting || isSaved || !hasChanges}
+                    isDisabled={fieldsDisabled || isSubmitting || isSaved || (!hasChanges && !instituteIdFile)}
                     disabledText={
                         isLoading
                             ? "Loading profile..."

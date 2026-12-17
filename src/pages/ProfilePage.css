@@ -38,3 +38,110 @@
 #profile-email {
     cursor: not-allowed;
 }
+
+.profile-institute-verification {
+    box-sizing: border-box;
+    padding: 16px;
+    border: 1px solid #d8e5da;
+    border-radius: 14px;
+    background: #f0f5ef;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-md);
+}
+
+.institute-verification-header {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-xs);
+}
+
+.profile-institute-verification h3 {
+    color: var(--color-text);
+    font-size: 1rem;
+}
+
+.profile-institute-verification p {
+    color: var(--color-muted);
+    font-size: 0.875rem;
+    line-height: 1.45;
+}
+
+.profile-institute-verification .input-box {
+    background: var(--color-surface);
+}
+
+.profile-institute-file-input {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    clip-path: inset(50%);
+}
+
+.profile-institute-file-picker {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    width: 100%;
+    min-height: 63px;
+    box-sizing: border-box;
+    padding: 0 13px;
+    border: 1px dashed #a4bbae;
+    border-radius: 10px;
+    background: var(--color-surface);
+    cursor: pointer;
+}
+
+.profile-institute-file-input:focus-visible + .profile-institute-file-picker {
+    outline: 2px solid var(--color-primary);
+    outline-offset: 2px;
+}
+
+.profile-institute-file-input:disabled + .profile-institute-file-picker {
+    cursor: not-allowed;
+    opacity: 0.6;
+}
+
+.profile-institute-file-icon {
+    display: grid;
+    width: 34px;
+    height: 34px;
+    flex: 0 0 auto;
+    place-items: center;
+    border-radius: 8px;
+    background: var(--color-primary-soft);
+    color: var(--color-primary);
+    font-size: 22px;
+    line-height: 1;
+}
+
+.profile-institute-file-copy {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    gap: 1px;
+    white-space: nowrap;
+}
+
+.profile-institute-file-copy strong {
+    color: var(--color-primary);
+    font-size: 0.875rem;
+    font-weight: 600;
+    line-height: 20px;
+}
+
+.profile-institute-file-copy small,
+.profile-institute-file-name {
+    display: block;
+    margin-top: 6px;
+    color: var(--color-muted);
+    font-size: 0.75rem;
+    line-height: 18px;
+}
+
+.profile-institute-file-copy small {
+    margin-top: 0;
+}

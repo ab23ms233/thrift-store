@@ -13,6 +13,7 @@ import { getWhatsAppShareUrl } from "../lib/productSharing.js"
 import CTAButton from "../components/button/CTAButton.jsx"
 import { FormError, FormSuccess } from "../components/common/FormStatus.jsx"
 import { Spinner } from "../components/common/Spinner.jsx"
+import { getInstitutes } from "../services/institutes.js"
 
 export function ProductRoute({
     products,
@@ -319,6 +320,7 @@ function ProductPage({
     const [markedAsSold, setMarkedAsSold] = useState(false)
 
     const [userProfile, setUserProfile] = useState(null)
+    const [instituteName, setInstituteName] = useState("")
     const [isProfileLoading, setIsProfileLoading] = useState(true)
 
     const [errorMessage, setErrorMessage] = useState("")
@@ -331,11 +333,23 @@ function ProductPage({
     useEffect(() => {
         let isCurrent = true
         setIsProfileLoading(true)
+        setUserProfile(null)
+        setInstituteName("")
 
         async function fetchProfile() {
             try {
                 const profile = await getProfile(product.owner_id)
-                if (isCurrent) setUserProfile(profile)
+                if (!isCurrent) return
+
+                setUserProfile(profile)
+
+                const institutes = await getInstitutes()
+                if (isCurrent) {
+                    const institute = institutes.find(
+                        item => String(item.id) === String(profile.institute_id)
+                    )
+                    setInstituteName(institute?.name ?? "")
+                }
             } catch (error) {
                 console.error("Error loading product owner profile:", product.owner_id, error)
             } finally {
@@ -475,7 +489,19 @@ function ProductPage({
 
                 <div className="product-page__details">
                     <div className="product-page__summary">
-                        <h2 className="product-page__title">{product.title}</h2>
+                        <div className="product-page__title-row">
+                            <h2 className="product-page__title">{product.title}</h2>
+                            {instituteName && (
+                                <span className="product-page__institute">
+                                    {`${instituteName}${product.institute_verification_status === 'unverified'
+                                            ? ' (not verified)'
+                                            : product.institute_verification_status === 'pending'
+                                                ? ' (verification pending)'
+                                                : ''
+                                        }`}
+                                </span>
+                            )}
+                        </div>
                         <div className="product-page__price-row">
                             <p className="product-page__price">₹{product.price}</p>
                             <span
@@ -534,14 +560,14 @@ function ProductPage({
                                     <PhoneIcon />
                                     {ownerPhone
                                         ? <p className="product-page__phone-number">
-                                            {ownerPhone} ( 
-                                                <a href={`tel:${ownerPhone}`}>
-                                                    Call
-                                                </a>
-                                                <span> | </span>
-                                                <a href={`https://wa.me/${ownerPhone.replace(/\D/g, "")}?text=${encodeURIComponent(EnquiryMessage(product, userProfile))}`} target="_blank" rel="noreferrer">
-                                                    WhatsApp
-                                                </a> 
+                                            {ownerPhone} (
+                                            <a href={`tel:${ownerPhone}`}>
+                                                Call
+                                            </a>
+                                            <span> | </span>
+                                            <a href={`https://wa.me/${ownerPhone.replace(/\D/g, "")}?text=${encodeURIComponent(EnquiryMessage(product, userProfile))}`} target="_blank" rel="noreferrer">
+                                                WhatsApp
+                                            </a>
                                             )
                                         </p>
                                         : <p className="product-page__phone-unavailable">

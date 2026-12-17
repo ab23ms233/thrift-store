@@ -6,3 +6,4 @@ export const MAX_FILES = 5
 export const MAX_FILE_SIZE_FOR_STORAGE = 0.3
 export const INITIAL_QUALITY = 0.8
 export const MAX_IMAGE_DIMENSION = 1600
+export const MAX_INSTITUTE_ID_SIZE = 5
