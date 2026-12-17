@@ -4,6 +4,7 @@ import { supabase } from "../lib/supabase";
 
 import "../components/common/Form.css"
 import "../components/common/PasswordInput.css"
+import "../pages/SignUpPage.css"
 
 import { INSTITUTE_EMAIL_DOMAINS, RESEND_TIMER } from "../constants.js"
 import CTAButton from "../components/button/CTAButton";
@@ -14,6 +15,7 @@ import BackButton from "../components/button/BackButton.jsx";
 import { useAuth } from "../context/AuthContext.jsx";
 import ShowPasswordButton from "../components/button/ShowPasswordButton.jsx";
 import { getAuthRedirectUrl } from "../lib/authRedirects.js"
+import { getInstitutes } from "../services/institutes.js"
 
 function SignUpPage() {
     const navigate = useNavigate()
@@ -26,6 +28,11 @@ function SignUpPage() {
     const [email, setEmail] = useState("")
     const [password, setPassword] = useState("")
     const [confirmPassword, setConfirmPassword] = useState("")
+    const [usesInstituteId, setUsesInstituteId] = useState(true)
+    const [institutes, setInstitutes] = useState([])
+    const [institutesError, setInstitutesError] = useState("")
+    const [selectedInstituteId, setSelectedInstituteId] = useState("")
+    const [instituteSelectError, setInstituteSelectError] = useState("")
 
     const [errorMessage, setErrorMessage] = useState("");
 
@@ -57,6 +64,26 @@ function SignUpPage() {
         Boolean(user.email_confirmed_at)
 
     const [userExists, setUserExists] = useState(false)
+
+    useEffect(() => {
+        let isActive = true
+
+        getInstitutes()
+            .then(data => {
+                if (isActive) {
+                    setInstitutes(data)
+                    if (!data.length) {
+                        setInstitutesError("No institutes are available to select right now.")
+                    }
+                }
+            })
+            .catch(error => {
+                console.error("Error loading institutes:", error)
+                if (isActive) setInstitutesError("Could not load institutes. Please try again later.")
+            })
+
+        return () => { isActive = false }
+    }, [])
 
     /* Restore any existing cooldown for this email address */
     useEffect(() => {
@@ -139,16 +166,15 @@ function SignUpPage() {
         return error
     }
 
-    function validateEmail(value) {
+    function validateEmail(value, requireInstituteEmail = false) {
         setEmail(value.trim().toLowerCase())
-        let error = ""
 
         const domain = value.trim().toLowerCase().split("@").pop()
-        const isInstituteEmail = INSTITUTE_EMAIL_DOMAINS.includes(domain);
+        let error = ""
 
-        if (!value) {
+        if (!value.trim()) {
             error = "Please enter an email address."
-        } else if (!isInstituteEmail) {
+        } else if (requireInstituteEmail && !INSTITUTE_EMAIL_DOMAINS.includes(domain)) {
             error = "Please use your institute email address."
         }
 
@@ -177,14 +203,25 @@ function SignUpPage() {
         setPasswordError("");
         setSubmitted(false);
         setConfirmPasswordError("");
+        setInstituteSelectError("");
 
-        const hasError = [
+        const validationErrors = [
             validateName(name),
             validateContactNumber(contactNumber),
-            validateEmail(email),
+            validateEmail(email, !usesInstituteId),
             validatePassword(password),
             validateConfirmPassword(confirmPassword)
-        ].some(Boolean)
+        ]
+
+        if (usesInstituteId) {
+            const selectionError = institutes.some(institute => institute.id === selectedInstituteId)
+                ? ""
+                : "Please select your institute."
+            setInstituteSelectError(selectionError)
+            validationErrors.push(selectionError)
+        }
+
+        const hasError = validationErrors.some(Boolean)
 
         if (hasError) {
             return
@@ -193,13 +230,21 @@ function SignUpPage() {
         setIsSubmitting(true);
 
         try {
+            const selectedInstitute = institutes.find(
+                institute => institute.id === selectedInstituteId
+            )
             const { data, error } = await supabase.auth.signUp({
                 email,
                 password,
                 options: {
                     data: {
                         full_name: name,
-                        phone_number: contactNumber.trim()
+                        phone: contactNumber.trim(),
+                        ...(usesInstituteId && selectedInstitute
+                            ? {
+                                institute_id: selectedInstitute.id
+                            }
+                            : {})
                     },
                     emailRedirectTo: getAuthRedirectUrl("verification")
                 }
@@ -308,7 +353,7 @@ function SignUpPage() {
 
                 <div className="form-field">
                     <label htmlFor="signup-email-input">
-                        Institute Email*
+                        {usesInstituteId ? "Email*" : "Institute Email*"}
                     </label>
 
                     <input
@@ -317,12 +362,16 @@ function SignUpPage() {
                         type="email"
                         disabled={isSubmitting || submitted}
                         value={email}
-                        placeholder="Enter your institute email..."
+                        placeholder={!usesInstituteId ? "Enter your institute email..." : "Enter an email address..."}
                         onChange={(event) => {
                             setEmail(event.target.value)
-                            if (emailError) validateEmail(event.target.value)
+                            if (!usesInstituteId && emailError) {
+                                validateEmail(event.target.value, true)
+                            }
                         }}
-                        onBlur={event => validateEmail(event.target.value)}
+                        onBlur={event => {
+                            validateEmail(event.target.value, !usesInstituteId)
+                        }}
                         autoComplete="email"
                         aria-invalid={Boolean(emailError)}
                         aria-describedby={emailError ? "signup-email-error" : undefined}
@@ -331,7 +380,48 @@ function SignUpPage() {
                     {emailError &&
                         <span className="field-error" id="signup-email-error">{emailError}</span>
                     }
+                    <button
+                        type="button"
+                        className="hint-link signup-method-toggle"
+                        onClick={() => {
+                            setUsesInstituteId(value => !value)
+                            setInstituteSelectError("")
+                            setEmailError("")
+                        }}
+                        disabled={isSubmitting || submitted}
+                    >
+                        {!usesInstituteId ? "Don't have Institute email?" : "Use institute email instead"}
+                    </button>
                 </div>
+
+                {usesInstituteId && (
+                    <div className="signup-verification-panel">
+                        <div className="form-field">
+                            <label htmlFor="signup-institute-select">Name of the institute*</label>
+                            <select
+                                className={`input-box drop-down${instituteSelectError ? " input-box--error" : ""}`}
+                                id="signup-institute-select"
+                                value={selectedInstituteId}
+                                disabled={isSubmitting || submitted || institutes.length === 0}
+                                onChange={event => {
+                                    setSelectedInstituteId(event.target.value)
+                                    if (event.target.value) setInstituteSelectError("")
+                                }}
+                                aria-invalid={Boolean(instituteSelectError)}
+                                aria-describedby={instituteSelectError ? "signup-institute-error" : undefined}
+                                required
+                            >
+                                <option value="">Select your institute</option>
+                                {institutes.map(institute => (
+                                    <option key={institute.id} value={institute.id}>{institute.name}</option>
+                                ))}
+                            </select>
+                            {institutesError && <span className="field-error">{institutesError}</span>}
+                            {instituteSelectError && <span className="field-error" id="signup-institute-error">{instituteSelectError}</span>}
+                        </div>
+
+                    </div>
+                )}
 
                 <div className="form-field">
                     <label htmlFor="signup-contact-number-input">
@@ -476,7 +566,9 @@ function SignUpPage() {
                                     !resendError && !resendMessage && !isEmailVerified && (
                                         <FormStatus
                                             message={"Check your email."}
-                                            description={"Click the verification link on your email. Check your spam folder if you do not find it in inbox."} />
+                                            description={usesInstituteId
+                                                ? "Click the verification link in your email. After signing in, upload your institute ID from your profile. Check your spam folder if needed."
+                                                : "Click the verification link in your email. Check your spam folder if you do not find it in your inbox."} />
                                     )
                                 }
 

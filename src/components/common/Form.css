@@ -52,6 +52,69 @@
     font-weight: 500;
 }
 
-.hint-link {
+.drop-down {
+    appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 24 24' fill='none' stroke='%23737b75' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 12px center;
+}
+
+.drop-down option {
+    border-radius: var(--radius-sm);
+}
+
+.drop-down option:hover,
+.drop-down option:checked {
+    background-color: var(--color-primary-soft);
     color: var(--color-primary);
 }
+
+/* .signup-form {
+    gap: 14px;
+} */
+
+/* .signup-form .form-field {
+    gap: 6px;
+    font-size: 13px;
+}
+
+.signup-form .input-box {
+    height: 44px;
+    border-radius: 10px;
+    padding: 0 13px;
+    font-size: 14px;
+} */
+
+/* #signup-page > .page-description .page-header {
+    font-size: 26px;
+    line-height: 32px;
+}
+
+#signup-page > .page-description .page-label {
+    font-size: 15px;
+    line-height: 22px;
+} */
+
+
+
+/* .signup-verification-panel .input-box {
+    background: var(--color-surface);
+    border-color: #dfe6df;
+} */
+
+
+
+/* @media (max-width: 600px) {
+    #signup-page {
+        width: calc(100% + 40px);
+        margin: 0 -20px;
+    }
+
+    #signup-page > .page-description {
+        width: calc(100% - 24px);
+    }
+
+    #signup-page > .signup-form {
+        width: calc(100% - 24px);
+    }
+} */

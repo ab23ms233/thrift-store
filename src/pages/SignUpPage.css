@@ -1,0 +1,30 @@
+.hint-link {
+    color: var(--color-primary);
+}
+
+.signup-method-toggle {
+    align-self: flex-start;
+    border: 0;
+    padding: 0;
+    background: transparent;
+    font: inherit;
+    font-weight: 500;
+    cursor: pointer;
+}
+
+.signup-method-toggle:disabled {
+    cursor: default;
+    opacity: 0.6;
+}
+
+.signup-verification-panel {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    box-sizing: border-box;
+    gap: 13px;
+    padding: 14px;
+    background: var(--color-primary-soft);
+    border: 1px solid var(--color-primary-soft);
+    border-radius: var(--radius-md);
+}
