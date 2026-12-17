@@ -12,7 +12,6 @@ import BackButton from "../button/BackButton.jsx";
 import { useLocation } from "react-router-dom";
 import { MAX_FILE_SIZE, MAX_FILES } from "../../constants.js";
 import { Spinner } from "../common/Spinner.jsx";
-import { getImageSelectionKey, requestProductSuggestions } from "../../services/productSuggestions.js";
 
 function ImageFrameIcon() {
     return (
@@ -194,11 +193,6 @@ function ProductForm({
     const [categories, setCategories] = useState([])
     const [isCategoriesLoading, setIsCategoriesLoading] = useState(true)
     const [isSubmitting, setIsSubmitting] = useState(false)
-    const [suggestionStatus, setSuggestionStatus] = useState("idle")
-    const [suggestionRetry, setSuggestionRetry] = useState(0)
-    const suggestionRequestsRef = useRef(new Map())
-    const titleEditedRef = useRef(false)
-    const categoryEditedRef = useRef(false)
 
     const originalImages = initialProduct?.image_urls?.length
         ? initialProduct.image_urls
@@ -224,44 +218,6 @@ function ProductForm({
     const inputRef = useRef(null)
     const galleryInputRef = useRef(null)
     const replaceIndexRef = useRef(null)
-
-    useEffect(() => {
-        if (initialProduct) return undefined
-
-        const files = imageFiles.filter(image => typeof image !== "string")
-        if (!files.length) {
-            setSuggestionStatus("idle")
-            return undefined
-        }
-
-        const selectionKey = getImageSelectionKey(files)
-        let active = true
-        setSuggestionStatus("loading")
-
-        let suggestionRequest = suggestionRequestsRef.current.get(selectionKey)
-        if (!suggestionRequest) {
-            suggestionRequest = requestProductSuggestions(files)
-            suggestionRequestsRef.current.set(selectionKey, suggestionRequest)
-        }
-
-        suggestionRequest
-            .then(suggestion => {
-                if (!active) return
-                if (!categories.some(category => String(category.id) === suggestion.categoryId)) {
-                    throw new Error("The suggested category is no longer available.")
-                }
-
-                if (!titleEditedRef.current) setTitle(suggestion.title)
-                if (!categoryEditedRef.current) setCategoryId(suggestion.categoryId)
-                setSuggestionStatus("success")
-            })
-            .catch(() => {
-                suggestionRequestsRef.current.delete(selectionKey)
-                if (active) setSuggestionStatus("error")
-            })
-
-        return () => { active = false }
-    }, [categories, imageFiles, initialProduct, suggestionRetry])
 
     const location = useLocation()
     const from = location.state?.from || "/"
@@ -452,7 +408,6 @@ function ProductForm({
                     type="text"
                     value={title}
                     onChange={event => {
-                        titleEditedRef.current = true
                         setTitle(event.target.value)
                         if (titleError) validateTitle(event.target.value)
                     }}
@@ -504,7 +459,6 @@ function ProductForm({
                     className={`input-box drop-down ${categoryError ? "input-box--error" : ""}`}
                     value={categoryId}
                     onChange={event => {
-                        categoryEditedRef.current = true
                         setCategoryId(event.target.value)
                         if (categoryError) validateCategory(event.target.value)
                     }}
@@ -521,29 +475,6 @@ function ProductForm({
                 </select>
                 {categoryError && <span className="field-error" id="category-error">{categoryError}</span>}
             </div>
-
-            {!initialProduct && suggestionStatus !== "idle" && (
-                <div className={`product-suggestion product-suggestion--${suggestionStatus}`} aria-live="polite">
-                    {suggestionStatus === "loading" && <><span className="product-suggestion__spinner" aria-hidden="true" /> <span>Suggesting a title and category…</span></>}
-                    {suggestionStatus === "success" && <span>Photo suggestions added. You can edit either field.</span>}
-                    {suggestionStatus === "error" && (
-                        <>
-                            <span>Suggestions are unavailable. Enter your title and category manually, or try again.</span>
-                            <button
-                                className="secondary-button product-suggestion__retry"
-                                type="button"
-                                onClick={() => {
-                                    const files = imageFiles.filter(image => typeof image !== "string")
-                                    suggestionRequestsRef.current.delete(getImageSelectionKey(files))
-                                    setSuggestionRetry(value => value + 1)
-                                }}
-                            >
-                                Try suggestions again
-                            </button>
-                        </>
-                    )}
-                </div>
-            )}
 
             <div className="form-field image-field">
                 <label htmlFor="product-image">Image*</label>
